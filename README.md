@@ -1,0 +1,87 @@
+# ZWRT-CI
+
+中兴 ZX279133 / ZX279132 系列路由与光猫的 **GitHub Actions 云编译仓库**。
+
+- **上游源码**：[fxfall/ZWRT](https://github.com/fxfall/ZWRT)（ImmortalWrt `v25.12.1` + Linux 7.3，默认分支 `master`）
+- **编译流程参考**：[lu-1991/rtl9617c-openwrt-CI](https://github.com/lu-1991/rtl9617c-openwrt-CI)
+- 本仓库**只保存编译配置、脚本与工作流**；编译时从云端拉取上游源码，源码树结构保持不变。
+
+## 支持机型
+
+Target 为 `zte / zx279133`，下列 profile 与上游 `target/linux/zte/image/` 中的 `Device/*` 一一对应：
+
+| 云编译选项 | Target Profile | 机型 | 固件产物 |
+|---|---|---|---|
+| `zte_zxslc-sr1010` | `zte_zxslc-sr1010` | ZTE ZXSLC SR1010（双槽） | sysupgrade.bin + initramfs.itb |
+| `zte_zxslc-sr1010-max` | `zte_zxslc-sr1010-max` | ZTE ZXSLC SR1010 Max | sysupgrade.bin + initramfs.itb |
+| `star_sg350h` | `star_sg350h` | STAR SG350H / SG351 | sysupgrade.bin + initramfs.itb |
+| `zte_f7005mv3` | `zte_f7005mv3` | ZTE ZXHN F7005MV3 | sysupgrade.bin + initramfs.itb |
+| `zte_f7005tv3` | `zte_f7005tv3` | ZTE ZXHN F7005TV3 | sysupgrade.bin + initramfs.itb |
+| `zte_f7015tv3` | `zte_f7015tv3` | ZTE ZXHN F7015TV3 | sysupgrade.bin + initramfs.itb |
+| `zte_f7015uv3b` | `zte_f7015uv3b` | ZTE ZXHN F7015UV3b | sysupgrade.bin + initramfs.itb |
+| `zte_f7615uv3b` | `zte_f7615uv3b` | ZTE ZXHN F7615UV3b | sysupgrade.bin + initramfs.itb |
+| `zte_g7615` | `zte_g7615` | ZTE ZXHN G7615（测试，64 位 FIT） | 仅 initramfs.itb |
+| `zte_g7615av5` | `zte_g7615av5` | ZTE ZXHN G7615AV5（已实测） | sysupgrade.bin + initramfs.itb |
+| `zte_g7615v2` | `zte_g7615v2` | ZTE ZXHN G7615V2（测试） | sysupgrade.bin + initramfs.itb |
+| `zte_g7715v5` | `zte_g7715v5` | ZTE ZXHN G7715V5（测试，WiFi 7） | 仅 initramfs.itb |
+| `cmdc_hx5-9salite` | `cmdc_hx5-9salite` | CMDC HX5-9saLite | sysupgrade.bin + initramfs.itb |
+| `skyworth_sk-d840n` | `skyworth_sk-d840n` | Skyworth SK-D840N | sysupgrade.bin + initramfs.itb |
+| `skyworth_sk-d849n-cu` | `skyworth_sk-d849n-cu` | Skyworth SK-D849N CU | sysupgrade.bin + initramfs.itb |
+
+> 上游新增机型时，需要在 `configs/` 新建同名 `.config`，并在 `.github/workflows/build.yml` 的 `prepare` 矩阵中加入一项。
+
+## 触发编译
+
+在 Actions 页面选择 **Build ZWRT Firmware** → **Run workflow**：
+
+- `device`：机型；`all` 表示全部（默认同时最多 3 个并发，避免 runner 资源不足）
+- `upstream_ref`：上游分支/标签；`auto` 等价于 `master`
+- `plugins`：可选插件（`none` / `common` / `all` / 空格分隔的包名）
+- `scope`：`firmware` 正常出包；`toolchain-only` 仅预热缓存
+- `ignore_cache`：忽略缓存强制重编
+- `upload_release` / `prune_release`：是否发布 Release、是否清理旧资产
+
+此外，每周日 UTC 18:00（北京时间周一 02:00）定时全量编译；推送到 `main` 且改动配置/脚本/工作流时也会触发。
+
+## 仓库结构
+
+```
+.github/workflows/build.yml   # 云编译工作流
+configs/common.config         # 通用配置（含可选插件开关示例）
+configs/<profile>.config      # 每个机型的 Target Profile 配置
+diy-part1.sh                  # 拉取可选插件到 package/custom
+diy-part2.sh                  # 时区 / 主机名 / LuCI 语言主题 / 固件版本 / WiFi 默认启用
+files/                        # 自定义覆盖层，prepare-config.sh 复制到源码根
+patches/                      # 额外补丁，路径与上游源码树一致
+scripts/build.sh              # 本地一键编译
+scripts/prepare-config.sh     # 生成 .config + 复制补丁与 files/
+scripts/defconfig.sh          # 唯一一次 defconfig，并校验目标/机型
+```
+
+## 修改配置
+
+- **增加软件包**：编辑 `configs/common.config` 或对应机型的 `configs/<profile>.config`。
+- **新增机型**：在上游 `target/linux/zte/image/Makefile`（及其 `boards/*.mk`）确认 Profile 名，新建同名 `.config`，并在 `build.yml` 矩阵加入一项。
+- **补丁**：按上游相对路径放到 `patches/`，例如 `patches/target/linux/zte/patches-7.3/`；构建时按相对路径覆盖同名文件。
+
+## DIY 定制
+
+- `diy-part1.sh`：`plugins=common` 拉 passwall / smartdns / mosdns / taskplan / nikki / fluent；`all` 拉全部插件；也可填空格分隔的包名。拉取到 `package/custom/`，源码树或 feeds 已有同名包会跳过，失败只告警不中断编译。
+- **拉了包不等于会编译**：还要在 `configs/common.config` 里取消对应 `CONFIG_PACKAGE_xxx=y` 的注释。
+- `diy-part2.sh`：默认时区 `CST-8 / Asia/Shanghai`（含保留配置升级的 uci-defaults）；主机名按机型生成；LuCI 默认语言 zh_cn、Design 主题兜底；固件版本只追加构建时间；WiFi 首次开机默认启用（若上游 mac80211.uc 仍按无默认配置禁用）。
+- 需要额外开机文件可在本仓库创建 `files/`，`prepare-config.sh` 会复制到上游源码根目录。
+
+## 产物与发布
+
+- 固件目录：`bin/targets/zte/zx279133`
+- 产物按构建时间重命名并生成 `sha256sums`，同时上传为 Actions artifact。
+- Release 使用固定 tag `zwrt-<profile>-<ref>` 滚动更新，每个机型一个 prerelease；下载时取文件名时间戳最新的一份。
+
+## 本地编译
+
+需要 Ubuntu/Debian 环境（上游源码要求 Perl、Python3、build-essential 等完整依赖）：
+
+```bash
+bash scripts/build.sh zte_g7615av5 master
+# 可选：BUILD_DIR=/path/to/ZWRT DIY_PLUGINS=common bash scripts/build.sh ...
+```
