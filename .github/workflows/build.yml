@@ -86,18 +86,6 @@ on:
         options:
           - "true"
           - "false"
-  schedule:
-    - cron: "0 18 * * 0"
-  push:
-    branches: [main]
-    paths:
-      - "configs/**"
-      - "scripts/**"
-      - "patches/**"
-      - "files/**"
-      - "diy-part1.sh"
-      - "diy-part2.sh"
-      - ".github/workflows/build.yml"
 
 permissions:
   contents: write
