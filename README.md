@@ -3,7 +3,6 @@
 中兴 ZX279133 / ZX279132 系列路由与光猫的 **GitHub Actions 云编译仓库**。
 
 - **上游源码**：[fxfall/ZWRT](https://github.com/fxfall/ZWRT)（ImmortalWrt `v25.12.1` + Linux 7.3，默认分支 `master`）
-- **编译流程参考**：[lu-1991/rtl9617c-openwrt-CI](https://github.com/lu-1991/rtl9617c-openwrt-CI)
 - 本仓库**只保存编译配置、脚本与工作流**；编译时从云端拉取上游源码，源码树结构保持不变。
 
 ## 支持机型
@@ -40,8 +39,6 @@ Target 为 `zte / zx279133`，下列 profile 与上游 `target/linux/zte/image/`
 - `scope`：`firmware` 正常出包；`toolchain-only` 仅预热缓存
 - `ignore_cache`：忽略缓存强制重编
 - `upload_release` / `prune_release`：是否发布 Release、是否清理旧资产
-
-推送到 `main` 不会自动触发编译；保留每周日 UTC 18:00（北京时间周一 02:00）定时全量编译，也可在 Actions 页面手动触发。
 
 ## 仓库结构
 
