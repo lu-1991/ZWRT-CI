@@ -41,10 +41,14 @@ on:
           - skyworth_sk-d840n
           - skyworth_sk-d849n-cu
       upstream_ref:
-        description: "上游分支/标签（auto=master）"
+        description: "上游分支（auto=master）"
         required: false
         default: auto
-        type: string
+        type: choice
+        options:
+          - auto
+          - master
+          - next
       plugins:
         description: "可选插件（拉到 package/custom；需在 config 里 =y 才会编译）"
         required: false

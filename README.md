@@ -34,7 +34,7 @@ Target 为 `zte / zx279133`，下列 profile 与上游 `target/linux/zte/image/`
 在 Actions 页面选择 **Build ZWRT Firmware** → **Run workflow**：
 
 - `device`：机型；`all` 表示全部（默认同时最多 3 个并发，避免 runner 资源不足）
-- `upstream_ref`：上游分支/标签；`auto` 等价于 `master`
+- `upstream_ref`：上游分支，可选 `auto`（等价 `master`）/ `master` / `next`
 - `plugins`：可选插件（`none` / `common` / `all` / 空格分隔的包名）
 - `scope`：`firmware` 正常出包；`toolchain-only` 仅预热缓存
 - `ignore_cache`：忽略缓存强制重编
