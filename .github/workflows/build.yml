@@ -86,6 +86,8 @@ on:
         options:
           - "true"
           - "false"
+  schedule:
+    - cron: "0 18 * * 0"
 
 permissions:
   contents: write

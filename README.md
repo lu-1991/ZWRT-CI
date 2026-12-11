@@ -41,7 +41,7 @@ Target 为 `zte / zx279133`，下列 profile 与上游 `target/linux/zte/image/`
 - `ignore_cache`：忽略缓存强制重编
 - `upload_release` / `prune_release`：是否发布 Release、是否清理旧资产
 
-已去掉定时触发与推送自动触发；现在**仅在 Actions 页面手动触发**。
+推送到 `main` 不会自动触发编译；保留每周日 UTC 18:00（北京时间周一 02:00）定时全量编译，也可在 Actions 页面手动触发。
 
 ## 仓库结构
 
