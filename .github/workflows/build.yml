@@ -41,12 +41,11 @@ on:
           - skyworth_sk-d840n
           - skyworth_sk-d849n-cu
       upstream_ref:
-        description: "上游分支（auto=master）"
+        description: "上游分支"
         required: false
-        default: auto
+        default: master
         type: choice
         options:
-          - auto
           - master
           - next
       plugins:
