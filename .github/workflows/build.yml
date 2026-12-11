@@ -25,21 +25,21 @@ on:
         type: choice
         options:
           - all
-          - zte_zxslc-sr1010
-          - zte_zxslc-sr1010-max
+          - zte_g7615av5
           - star_sg350h
+          - zte_g7615
           - zte_f7005mv3
           - zte_f7005tv3
           - zte_f7015tv3
           - zte_f7015uv3b
           - zte_f7615uv3b
-          - zte_g7615
-          - zte_g7615av5
           - zte_g7615v2
           - zte_g7715v5
           - cmdc_hx5-9salite
           - skyworth_sk-d840n
           - skyworth_sk-d849n-cu
+          - zte_zxslc-sr1010
+          - zte_zxslc-sr1010-max
       upstream_ref:
         description: "上游分支"
         required: false
@@ -145,7 +145,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-#      max-parallel: 3
+      max-parallel: 3
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     steps:
       - name: Checkout
