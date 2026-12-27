@@ -41,6 +41,29 @@ on:
           - skyworth_sk-d849n-cu
           - zte_zxslc-sr1010
           - zte_zxslc-sr1010-max
+          - cmcc_fxm6000
+          - cmdc_dcmg150
+          - cmdc_hx5-fm1pro
+          - skyworth_sk-d840l
+          - skyworth_sk-d841n
+          - skyworth_sk-d847n
+          - skyworth_sk-d849l
+          - star_sg651h
+          - star_sg659hz
+          - zte_f7015mv3
+          - zte_f7615mv3
+          - zte_f7615mv30
+          - zte_f7615tv3
+          - zte_g100
+          - zte_g100l-cu
+          - zte_g100p-17n3-256m
+          - zte_g100s-17n3
+          - zte_g1615-cmcc
+          - zte_g7606v6
+          - zte_g7611v2
+          - zte_g7615a
+          - zte_hx5_fm1pro
+          - zte_zxslc-sr7420
       # 多选机型：勾选任意一项即按勾选列表构建（忽略上面的 device 单选）；
       # 一个都不勾时回退到 device。最多并发 8 个；每个任务使用独立 runner，
       # 公开仓库并发额度足够，调高后全量编译的轮次从 5 轮降到 2 轮。
@@ -119,6 +142,14 @@ on:
         required: false
         default: false
         type: boolean
+
+      # 新增机型较多，无法逐个配勾选框（dispatch 输入上限 25）；
+      # 此处填逗号/空格分隔的机型名，仅在未勾选任何 sel_* 时生效。
+      extra_devices:
+        description: "追加机型（逗号或空格分隔，如 zte_g100,star_sg651h；未勾选上方机型时生效）"
+        required: false
+        default: ""
+        type: string
       upstream_ref:
         description: "上游分支"
         required: false
@@ -199,6 +230,7 @@ jobs:
         env:
           SELECTED: ${{ inputs.device || 'all' }}
           INPUTS_JSON: ${{ toJSON(inputs) }}
+          EXTRA_DEVICES: ${{ inputs.extra_devices || '' }}
         run: |
           set -euo pipefail
           ALL='[
@@ -216,7 +248,30 @@ jobs:
             {"key":"zte_g7715v5","name":"ZTE ZXHN G7715V5","profile":"zte_g7715v5"},
             {"key":"cmdc_hx5-9salite","name":"CMDC HX5-9saLite","profile":"cmdc_hx5-9salite"},
             {"key":"skyworth_sk-d840n","name":"Skyworth SK-D840N","profile":"skyworth_sk-d840n"},
-            {"key":"skyworth_sk-d849n-cu","name":"Skyworth SK-D849N CU","profile":"skyworth_sk-d849n-cu"}
+            {"key":"skyworth_sk-d849n-cu","name":"Skyworth SK-D849N CU","profile":"skyworth_sk-d849n-cu"},
+            {"key":"cmcc_fxm6000","name":"CMCC FXM6000","profile":"cmcc_fxm6000"},
+            {"key":"cmdc_dcmg150","name":"CMDC DCMG150","profile":"cmdc_dcmg150"},
+            {"key":"cmdc_hx5-fm1pro","name":"CMDC HX5-FM1Pro","profile":"cmdc_hx5-fm1pro"},
+            {"key":"skyworth_sk-d840l","name":"Skyworth SK-D840L","profile":"skyworth_sk-d840l"},
+            {"key":"skyworth_sk-d841n","name":"Skyworth SK-D841N","profile":"skyworth_sk-d841n"},
+            {"key":"skyworth_sk-d847n","name":"Skyworth SK-D847N","profile":"skyworth_sk-d847n"},
+            {"key":"skyworth_sk-d849l","name":"Skyworth SK-D849L","profile":"skyworth_sk-d849l"},
+            {"key":"star_sg651h","name":"STAR SG651H","profile":"star_sg651h"},
+            {"key":"star_sg659hz","name":"STAR SG659HZ","profile":"star_sg659hz"},
+            {"key":"zte_f7015mv3","name":"ZTE ZXHN F7015MV3","profile":"zte_f7015mv3"},
+            {"key":"zte_f7615mv3","name":"ZTE ZXHN F7615MV3","profile":"zte_f7615mv3"},
+            {"key":"zte_f7615mv30","name":"ZTE ZXHN F7615MV30","profile":"zte_f7615mv30"},
+            {"key":"zte_f7615tv3","name":"ZTE ZXHN F7615TV3","profile":"zte_f7615tv3"},
+            {"key":"zte_g100","name":"ZTE ZXHN G100 (512M NAND)","profile":"zte_g100"},
+            {"key":"zte_g100l-cu","name":"ZTE ZXHN G100L (China Unicom)","profile":"zte_g100l-cu"},
+            {"key":"zte_g100p-17n3-256m","name":"ZTE ZXEN G100P-17N3 (256M NAND)","profile":"zte_g100p-17n3-256m"},
+            {"key":"zte_g100s-17n3","name":"ZTE ZXEN G100S/G100P-17N3 (512M NAND)","profile":"zte_g100s-17n3"},
+            {"key":"zte_g1615-cmcc","name":"ZTE ZXHN G1615 CMCC","profile":"zte_g1615-cmcc"},
+            {"key":"zte_g7606v6","name":"ZTE ZXHN G7606V6","profile":"zte_g7606v6"},
+            {"key":"zte_g7611v2","name":"ZTE ZXHN G7611V2","profile":"zte_g7611v2"},
+            {"key":"zte_g7615a","name":"ZTE ZXHN G7615A","profile":"zte_g7615a"},
+            {"key":"zte_hx5_fm1pro","name":"ZTE ZXHN HX5-FM1Pro","profile":"zte_hx5_fm1pro"},
+            {"key":"zte_zxslc-sr7420","name":"ZTE ZXSLC SR7420","profile":"zte_zxslc-sr7420"}
           ]'
           # 勾选框（sel_*）优先：勾了任意一个就只编译勾中的机型；
           # 一个都没勾才回退到 device 单选（定时任务无 inputs，走 all）。
@@ -227,18 +282,24 @@ jobs:
               | .key | sub("^sel_"; "")
             ] | join(",")
           ' 2>/dev/null || true)
+          EXTRA_CSV=$(printf '%s' "${EXTRA_DEVICES:-}" | tr ',; ' '\n\n\n' | sed '/^$/d' | tr '-' '_' | paste -sd, -)
           if [ -n "$CHECKED" ]; then
             MATRIX=$(echo "$ALL" | jq -c --arg csv "$CHECKED" \
               '{include: [.[] | (.key | gsub("-"; "_")) as $k
                 | select(($csv | split(",") | index($k)) != null)]}')
             echo "勾选机型: ${CHECKED}"
+          elif [ -n "$EXTRA_CSV" ]; then
+            MATRIX=$(echo "$ALL" | jq -c --arg csv "$EXTRA_CSV" \
+              '{include: [.[] | (.key | gsub("-"; "_")) as $k
+                | select(($csv | split(",") | index($k)) != null)]}')
+            echo "追加机型: ${EXTRA_CSV}"
           else
             MATRIX=$(echo "$ALL" | jq -c --arg d "$SELECTED" \
               '{include: [.[] | select($d == "all" or .key == $d)]}')
             echo "单选机型: ${SELECTED}"
           fi
           if [ "$(echo "$MATRIX" | jq -r '.include | length')" -eq 0 ]; then
-            echo "::error::未匹配到机型（勾选=${CHECKED:-无}，单选=$SELECTED）"
+            echo "::error::未匹配到机型（勾选=${CHECKED:-无}，追加=${EXTRA_CSV:-无}，单选=$SELECTED）"
             exit 1
           fi
           # 只让第一个矩阵任务写共享缓存（toolchain / ccache），避免多个任务

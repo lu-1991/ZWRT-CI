@@ -13,6 +13,29 @@ Target 为 `zte / zx279133`，下列 profile 与上游 `target/linux/zte/image/`
 |---|---|---|---|
 | `zte_zxslc-sr1010` | `zte_zxslc-sr1010` | ZTE ZXSLC SR1010（双槽） | sysupgrade.bin + initramfs.itb |
 | `zte_zxslc-sr1010-max` | `zte_zxslc-sr1010-max` | ZTE ZXSLC SR1010 Max | sysupgrade.bin + initramfs.itb |
+| `cmcc_fxm6000` | `cmcc_fxm6000` | CMCC FXM6000 | 仅 initramfs.itb |
+| `cmdc_dcmg150` | `cmdc_dcmg150` | CMDC DCMG150 | sysupgrade.bin + initramfs.itb |
+| `cmdc_hx5-fm1pro` | `cmdc_hx5-fm1pro` | CMDC HX5-FM1Pro | sysupgrade.bin + initramfs.itb |
+| `skyworth_sk-d840l` | `skyworth_sk-d840l` | Skyworth SK-D840L | sysupgrade.bin + initramfs.itb |
+| `skyworth_sk-d841n` | `skyworth_sk-d841n` | Skyworth SK-D841N | sysupgrade.bin + initramfs.itb |
+| `skyworth_sk-d847n` | `skyworth_sk-d847n` | Skyworth SK-D847N | sysupgrade.bin + initramfs.itb |
+| `skyworth_sk-d849l` | `skyworth_sk-d849l` | Skyworth SK-D849L | sysupgrade.bin + initramfs.itb |
+| `star_sg651h` | `star_sg651h` | STAR SG651H | sysupgrade.bin + initramfs.itb |
+| `star_sg659hz` | `star_sg659hz` | STAR SG659HZ | 仅 initramfs.itb |
+| `zte_f7015mv3` | `zte_f7015mv3` | ZTE ZXHN F7015MV3 | sysupgrade.bin + initramfs.itb |
+| `zte_f7615mv3` | `zte_f7615mv3` | ZTE ZXHN F7615MV3 | sysupgrade.bin + initramfs.itb |
+| `zte_f7615mv30` | `zte_f7615mv30` | ZTE ZXHN F7615MV30 | sysupgrade.bin + initramfs.itb |
+| `zte_f7615tv3` | `zte_f7615tv3` | ZTE ZXHN F7615TV3 | sysupgrade.bin + initramfs.itb |
+| `zte_g100` | `zte_g100` | ZTE ZXHN G100（512M NAND） | sysupgrade.bin + initramfs.itb |
+| `zte_g100l-cu` | `zte_g100l-cu` | ZTE ZXHN G100L（China Unicom） | 仅 initramfs.itb |
+| `zte_g100p-17n3-256m` | `zte_g100p-17n3-256m` | ZTE ZXEN G100P-17N3（256M NAND） | sysupgrade.bin + initramfs.itb |
+| `zte_g100s-17n3` | `zte_g100s-17n3` | ZTE ZXEN G100S/G100P-17N3（512M NAND） | 仅 initramfs.itb |
+| `zte_g1615-cmcc` | `zte_g1615-cmcc` | ZTE ZXHN G1615 CMCC | sysupgrade.bin + initramfs.itb |
+| `zte_g7606v6` | `zte_g7606v6` | ZTE ZXHN G7606V6 | sysupgrade.bin + initramfs.itb |
+| `zte_g7611v2` | `zte_g7611v2` | ZTE ZXHN G7611V2 | 仅 initramfs.itb |
+| `zte_g7615a` | `zte_g7615a` | ZTE ZXHN G7615A | sysupgrade.bin + initramfs.itb |
+| `zte_hx5_fm1pro` | `zte_hx5_fm1pro` | ZTE ZXHN HX5-FM1Pro | sysupgrade.bin + initramfs.itb |
+| `zte_zxslc-sr7420` | `zte_zxslc-sr7420` | ZTE ZXSLC SR7420 | sysupgrade.bin（需外部 U-Boot）+ initramfs.itb |
 | `star_sg350h` | `star_sg350h` | STAR SG350H / SG351 | sysupgrade.bin + initramfs.itb |
 | `zte_f7005mv3` | `zte_f7005mv3` | ZTE ZXHN F7005MV3 | sysupgrade.bin + initramfs.itb |
 | `zte_f7005tv3` | `zte_f7005tv3` | ZTE ZXHN F7005TV3 | sysupgrade.bin + initramfs.itb |
@@ -33,8 +56,9 @@ Target 为 `zte / zx279133`，下列 profile 与上游 `target/linux/zte/image/`
 
 在 Actions 页面选择 **Build ZWRT Firmware** → **Run workflow**：
 
-- **勾选多个机型**：`Run workflow` 表单里的 `☑ ...` 勾选框可任意多选（15 个机型各一个）。只要勾了任意一个，就只编译勾中的机型，`device` 单选被忽略；一个都不勾才按 `device` 走。默认同时最多 8 个并发（每个任务使用独立 runner，公开仓库并发额度足够）。
-- `device`：机型单选；`all` 表示全部（全部勾选框均未勾选时生效）
+- **勾选多个机型**：`Run workflow` 表单里的 `☑ ...` 勾选框可任意多选（15 个常用机型各一个）。只要勾了任意一个，就只编译勾中的机型，`extra_devices` 与 `device` 单选被忽略；未勾选时若填了 `extra_devices`（逗号或空格分隔的机型名）则按其编译，否则才按 `device` 走。默认同时最多 8 个并发（每个任务使用独立 runner，公开仓库并发额度足够）。
+- `device`：机型单选；`all` 表示全部（全部勾选框与 `extra_devices` 均未填写时生效）
+- `extra_devices`：追加机型输入框，逗号或空格分隔（如 `zte_g100,star_sg651h`），用于编译勾选框未覆盖的新机型
 - `upstream_ref`：上游分支，可选 `next`（默认）/ `master`（停更分支，仅用于复现旧固件）
 - `plugins`：可选插件（`none` / `common` / `all` / 空格分隔的包名）
 - `scope`：`firmware` 正常出包；`toolchain-only` 仅预热缓存
