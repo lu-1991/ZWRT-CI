@@ -41,28 +41,31 @@ jobs:
             --json key,createdAt,sizeInBytes > all.json
 
           echo "===== 全部 zwrt-* 缓存 ====="
-          jq -r '.[] | select(.key | startswith("zwrt-"))
-            | "\(.createdAt)\t\(.sizeInBytes/1048576|floor)MB\t\(.key)"' all.json | sort -r
+          jq -r '
+            .[] | select((.key? // "") | startswith("zwrt-"))
+            | "\((.createdAt // ""))\t\(((.sizeInBytes // 0) / 1048576 | floor))MB\t\(.key)"
+          ' all.json | sort -r
 
+          # family 规则与 scripts/cache-roll.jq 完全一致；注意 def family 输入是 key 字符串，
+          # 不要在 and 右侧重复写 .key（外层管道已解引用，会触发 jq exit 5）。
           KEYS=$(jq -r '
-            [ .[] | select(.key | startswith("zwrt-")) ]
+            def family:
+              if startswith("zwrt-tool-") then
+                sub("-[0-9a-f]{7,40}$"; "")
+              elif startswith("zwrt-ccache-") then
+                sub("-[0-9]+-a[0-9]+$"; "")
+              elif startswith("zwrt-dl-") then
+                sub("-[0-9]{6}$"; "")
+              elif (startswith("zwrt-") and test("-[0-9a-f]{7,40}-(final|early)$")) then
+                sub("-[0-9a-f]{7,40}-(final|early)$"; "")
+              else
+                .
+              end;
+            [ .[] | select((.key? // "") | startswith("zwrt-")) ]
             | map({
-                key,
-                createdAt,
-                family: (
-                  if (.key | startswith("zwrt-tool-")) then
-                    (.key | sub("-[0-9a-f]{7,40}$"; ""))
-                  elif (.key | startswith("zwrt-ccache-")) then
-                    (.key | sub("-[0-9]+-a[0-9]+$"; ""))
-                  elif (.key | startswith("zwrt-dl-")) then
-                    (.key | sub("-[0-9]{6}$"; ""))
-                  elif (.key | startswith("zwrt-") and
-                         (.key | test("-[0-9a-f]{7,40}-(final|early)$"))) then
-                    (.key | sub("-[0-9a-f]{7,40}-(final|early)$"; ""))
-                  else
-                    .key
-                  end
-                )
+                key: .key,
+                createdAt: (.createdAt // ""),
+                family: (.key | family)
               })
             | group_by(.family)
             | map(sort_by(.createdAt) | reverse | .[0].key)
@@ -71,13 +74,15 @@ jobs:
 
           COUNT=$(printf '%s\n' "$KEYS" | grep -c . || true)
           echo "count=$COUNT" >> "$GITHUB_OUTPUT"
+          echo "===== 每个缓存族待保活的最新一代（共 $COUNT 个）====="
+          printf '%s\n' "$KEYS" | sed '/^$/d' | sort
           if [ "$COUNT" -eq 0 ]; then
             echo "::warning::没有 zwrt-* 缓存（还没建过，或已被全部清理）"
             # 矩阵不能是空数组，给一个占位值，真正干活的 job 由 count 判断跳过
             echo 'keys=["__none__"]' >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          echo "keys=$(printf '%s\n' "$KEYS" | jq -R -s 'split("\n") | map(select(length>0))' | tr -d '\n')" >> "$GITHUB_OUTPUT"
+          echo "keys=$(printf '%s\n' "$KEYS" | jq -R -s -c 'split("\n") | map(select(length>0))' | tr -d '\n')" >> "$GITHUB_OUTPUT"
 
   touch:
     name: Restore ${{ matrix.key }}
@@ -146,9 +151,9 @@ jobs:
           echo "===== 缓存总览（按创建时间倒序）====="
           gh cache list -R "$GITHUB_REPOSITORY" --limit 200 \
             --json key,sizeInBytes,createdAt,lastAccessedAt \
-            --jq 'sort_by(.createdAt) | reverse | .[]
-              | "创建 \(.createdAt[0:16]) 访问 \(.lastAccessedAt[0:16]) \(.sizeInBytes/1048576|floor)MB \(.key)"'
+            --jq 'sort_by(.createdAt // "") | reverse | .[]
+              | "创建 \((.createdAt // "")[0:16]) 访问 \((.lastAccessedAt // "")[0:16]) \(((.sizeInBytes // 0) / 1048576 | floor))MB \(.key)"'
           echo ""
           echo "总占用："
           gh cache list -R "$GITHUB_REPOSITORY" --limit 200 --json sizeInBytes \
-            --jq '([.[].sizeInBytes] | add // 0) / 1048576 | floor | "\(.) MB（配额 10240 MB）"'
+            --jq '([.[].sizeInBytes // 0] | add // 0) / 1048576 | floor | "\(.) MB（配额 10240 MB）"'
