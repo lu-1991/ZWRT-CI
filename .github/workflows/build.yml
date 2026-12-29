@@ -143,13 +143,6 @@ on:
         default: false
         type: boolean
 
-      # 新增机型较多，无法逐个配勾选框（dispatch 输入上限 25）；
-      # 此处填逗号/空格分隔的机型名，仅在未勾选任何 sel_* 时生效。
-      extra_devices:
-        description: "追加机型（逗号或空格分隔，如 zte_g100,star_sg651h；未勾选上方机型时生效）"
-        required: false
-        default: ""
-        type: string
       upstream_ref:
         description: "上游分支"
         required: false
@@ -230,7 +223,6 @@ jobs:
         env:
           SELECTED: ${{ inputs.device || 'all' }}
           INPUTS_JSON: ${{ toJSON(inputs) }}
-          EXTRA_DEVICES: ${{ inputs.extra_devices || '' }}
         run: |
           set -euo pipefail
           ALL='[
@@ -282,24 +274,18 @@ jobs:
               | .key | sub("^sel_"; "")
             ] | join(",")
           ' 2>/dev/null || true)
-          EXTRA_CSV=$(printf '%s' "${EXTRA_DEVICES:-}" | tr ',; ' '\n\n\n' | sed '/^$/d' | tr '-' '_' | paste -sd, -)
           if [ -n "$CHECKED" ]; then
             MATRIX=$(echo "$ALL" | jq -c --arg csv "$CHECKED" \
               '{include: [.[] | (.key | gsub("-"; "_")) as $k
                 | select(($csv | split(",") | index($k)) != null)]}')
             echo "勾选机型: ${CHECKED}"
-          elif [ -n "$EXTRA_CSV" ]; then
-            MATRIX=$(echo "$ALL" | jq -c --arg csv "$EXTRA_CSV" \
-              '{include: [.[] | (.key | gsub("-"; "_")) as $k
-                | select(($csv | split(",") | index($k)) != null)]}')
-            echo "追加机型: ${EXTRA_CSV}"
           else
             MATRIX=$(echo "$ALL" | jq -c --arg d "$SELECTED" \
               '{include: [.[] | select($d == "all" or .key == $d)]}')
             echo "单选机型: ${SELECTED}"
           fi
           if [ "$(echo "$MATRIX" | jq -r '.include | length')" -eq 0 ]; then
-            echo "::error::未匹配到机型（勾选=${CHECKED:-无}，追加=${EXTRA_CSV:-无}，单选=$SELECTED）"
+            echo "::error::未匹配到机型（勾选=${CHECKED:-无}，单选=$SELECTED）"
             exit 1
           fi
           # 只让第一个矩阵任务写共享缓存（toolchain / ccache），避免多个任务
