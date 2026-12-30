@@ -66,13 +66,8 @@ on:
       # 多选机型：勾选任意一项即按勾选列表构建（忽略上面的 device 单选）；
       # 一个都不勾时回退到 device。最多并发 8 个；每个任务使用独立 runner，
       # 公开仓库并发额度足够，调高后全量编译的轮次从 5 轮降到 2 轮。
-      sel_zte_zxslc_sr1010:
-        description: "☑ ZTE ZXSLC SR1010"
-        required: false
-        default: false
-        type: boolean
-      sel_zte_zxslc_sr1010_max:
-        description: "☑ ZTE ZXSLC SR1010 Max"
+      sel_zte_g100:
+        description: "☑ ZTE G100"
         required: false
         default: false
         type: boolean
@@ -145,7 +140,7 @@ on:
       upstream_ref:
         description: "上游分支"
         required: false
-        default: next
+        default: nnp
         type: choice
         options:
           - master
