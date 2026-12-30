@@ -7,7 +7,7 @@
 
 ## 支持机型
 
-Target 为 `zte / zx279133`，下列 profile 与上游 `target/linux/zte/image/` 中的 `Device/*` 一一对应：
+Target 为 `zte`，subtarget 由 `scripts/detect-subtarget.sh` 按上游分支与机型自动判定（`master/next` 为 `zx279133`；`nnp` 分 `zx279133` / `zx279132`，其中 G7615、G100、G7615A、HX5-FM1Pro、CMDC HX5-FM1Pro 属 `zx279132`）。下列 profile 与上游 `target/linux/zte/image/` 中的 `Device/*` 一一对应：
 
 | 云编译选项 | Target Profile | 机型 | 固件产物 |
 |---|---|---|---|
@@ -125,7 +125,7 @@ rollover（每族只留最新一代），也可手动选 `all` 清空缓存、`p
 
 ## 产物与发布
 
-- 固件目录：`bin/targets/zte/zx279133`
+- 固件目录：`bin/targets/zte/<subtarget>`（`<subtarget>` 由机型与上游源码自动判定，见上文）
 - 产物按构建时间重命名并生成 `sha256sums`，同时上传为 Actions artifact。
 - Release 使用固定 tag `zwrt-<profile>-<ref>` 滚动更新，每个机型一个 prerelease；下载时取文件名时间戳最新的一份。
 - **Web 后台"固件更新"（可选，默认不编译）**：Run workflow 选 `fwupdate=true` 才启用；此时 `configs/fwupdate.config` 追加进 `.config`、`patches/package/utils/fwupdate/` 的魔改版生效（只改了检查与识别逻辑——从本仓库按 `zwrt-<profile>-<ref>` 精确匹配对应机型的 Release，用构建时间戳（分钟精度）比对新旧；下载/校验/安装流程与上游一致）。机型与分支由 `diy-part2.sh` 在编译时写入固件的 `/etc/zwrt-profile`、`/etc/zwrt-ref`，也可用 `/etc/config/fwupdate` 的 `model`、`ref` 覆盖。构建时间戳在编译开始时生成一次并复用于文件命名，保证固件内描述时间与文件名时间一致。关闭时上述配置、补丁与标识文件均不进入固件。

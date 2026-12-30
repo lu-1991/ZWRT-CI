@@ -27,9 +27,18 @@ else
   echo "未启用 fwupdate（固件更新）插件（默认）"
 fi
 
-# Keep exactly one device profile selected.
-sed -i '/^CONFIG_TARGET_zte_zx279133_DEVICE_.*=/d' "$SRC/.config"
-echo "CONFIG_TARGET_zte_zx279133_DEVICE_${PROFILE}=y" >> "$SRC/.config"
+# Derive the subtarget from the upstream source tree (nnp splits zte into
+# zx279133 + zx279132; master/next only have zx279133), then select exactly
+# one subtarget + one device profile. Never hardcode the subtarget here.
+SUBTARGET=$(bash "$ROOT/scripts/detect-subtarget.sh" "$SRC" "$PROFILE")
+[ -n "$SUBTARGET" ] || { echo "::error::无法判定 $PROFILE 的 subtarget"; exit 1; }
+sed -i -E '/^CONFIG_TARGET_zte_zx2791(33|32)(_DEVICE_.*)?=/d' "$SRC/.config"
+{
+  echo "CONFIG_TARGET_zte_${SUBTARGET}=y"
+  echo "CONFIG_TARGET_zte_${SUBTARGET}_DEVICE_${PROFILE}=y"
+} >> "$SRC/.config"
+echo "已选择 subtarget=${SUBTARGET} device=${PROFILE}"
+[ -n "${GITHUB_ENV:-}" ] && echo "SUBTARGET=${SUBTARGET}" >> "$GITHUB_ENV"
 
 # Extra patches: relative paths under patches/ mirror the upstream source tree.
 # fwupdate overlays are applied only when the plugin is enabled.

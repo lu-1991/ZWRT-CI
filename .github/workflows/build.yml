@@ -603,7 +603,8 @@ jobs:
           fi
 
           # 必须真正产出可刷写固件；仅有 buildinfo / packages 不算成功。
-          FIRMWARE_DIR=bin/targets/zte/zx279133
+          # subtarget 由 detect-subtarget.sh / defconfig.sh 动态写入 GITHUB_ENV。
+          FIRMWARE_DIR="bin/targets/zte/${SUBTARGET:-zx279133}"
           ITB_COUNT=$(find "$FIRMWARE_DIR" -maxdepth 1 -type f \
             -name '*initramfs*.itb' 2>/dev/null | wc -l)
           BIN_COUNT=$(find "$FIRMWARE_DIR" -maxdepth 1 -type f \
@@ -678,7 +679,7 @@ jobs:
         id: organize
         if: ${{ steps.compile.outputs.status == 'success' }}
         run: |
-          cd "$CACHE_ROOT/bin/targets/zte/zx279133"
+          cd "$CACHE_ROOT/bin/targets/zte/${SUBTARGET:-zx279133}"
           rm -rf packages
           echo "FIRMWARE=$PWD" >> "$GITHUB_ENV"
           echo "status=success" >> "$GITHUB_OUTPUT"

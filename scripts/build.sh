@@ -31,4 +31,5 @@ bash "$ROOT/scripts/defconfig.sh" "$SRC" "$PROFILE"
 make -j"$(nproc)" download || make -j1 download
 make -j"$(nproc)" || make -j1 V=s
 
-echo "完成: $SRC/bin/targets/zte/zx279133"
+SUBTARGET=$(sed -n 's/^CONFIG_TARGET_zte_\(zx2791[0-9][0-9]\)=y/\1/p' "$SRC/.config" | head -1)
+echo "完成: $SRC/bin/targets/zte/${SUBTARGET:-zx279133}"
