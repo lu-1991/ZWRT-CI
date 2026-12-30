@@ -9,8 +9,8 @@
 //     <profile> and <ref> are read from /etc/zwrt-profile and /etc/zwrt-ref
 //     (written at build time by diy-part2.sh).
 //   * Recognises ZWRT-CI images named ...-YYYY-MM-DD_HHMMSS.bin (and the
-//     older ...-YYYY-MM-DD_HHMMSS(Shanghai).bin) and compares build timestamps
-//     (minute precision) instead of the upstream "r<count>-<hash>" revision.
+//     older ...-YYYY-MM-DD_HHMMSS(Shanghai).bin) and compares build dates
+//     (day precision) instead of the upstream "r<count>-<hash>" revision.
 //
 // Download / verify / upgrade are intentionally left identical to upstream.
 //
@@ -65,22 +65,21 @@ function parse_revision(rev) {
 	return { revision: rev, count: +m[1] + +(m[3] ?? 0), hash: m[4] };
 }
 
-// ZWRT-CI build stamp "YYYY-MM-DD HH:MM" -> comparable number.
-// Minute precision on purpose: DISTRIB_DESCRIPTION stores HH:MM while the
-// image filename stores HHMMSS, so truncating avoids a false "new version"
-// for the very same build.
+// ZWRT-CI build date "YYYY-MM-DD" -> comparable number.
+// Day precision on purpose: DISTRIB_DESCRIPTION stores only YYYY-MM-DD while
+// the image filename stores YYYY-MM-DD_HHMMSS, so ignoring HHMMSS avoids a
+// false "new version" for the very same day's build.
 function parse_stamp(ts) {
-	let m = match(ts, /^([0-9]{4})-([0-9]{2})-([0-9]{2})[ _]([0-9]{2}):([0-9]{2})/);
+	let m = match(ts, /^([0-9]{4})-([0-9]{2})-([0-9]{2})/);
 
 	if (!m)
 		return null;
 
-	let count = (+m[1] * 10000000000) + (+m[2] * 100000000) + (+m[3] * 1000000) +
-		(+m[4] * 10000) + (+m[5] * 100);
-	let hash = sprintf('%s%s%s%s%s', m[1], m[2], m[3], m[4], m[5]);
+	let count = (+m[1] * 10000000000) + (+m[2] * 100000000) + (+m[3] * 1000000);
+	let hash = sprintf('%s%s%s', m[1], m[2], m[3]);
 
 	return {
-		revision: sprintf('%s-%s-%s %s:%s', m[1], m[2], m[3], m[4], m[5]),
+		revision: sprintf('%s-%s-%s', m[1], m[2], m[3]),
 		count: count,
 		hash: hash
 	};
@@ -134,9 +133,9 @@ function running_firmware() {
 			fw[m[1]] = m[2];
 	}
 
-	// ZWRT-CI appends "· YYYY-MM-DD HH:MM" to DISTRIB_DESCRIPTION.
-	let stamp = match(fw.DISTRIB_DESCRIPTION || '', /([0-9]{4}-[0-9]{2}-[0-9]{2}) ([0-9]{2}):([0-9]{2})/);
-	let ts = stamp ? sprintf('%s %s:%s', stamp[1], stamp[2], stamp[3]) : null;
+	// ZWRT-CI appends "· YYYY-MM-DD" to DISTRIB_DESCRIPTION (older builds also had HH:MM).
+	let stamp = match(fw.DISTRIB_DESCRIPTION || '', /([0-9]{4}-[0-9]{2}-[0-9]{2})/);
+	let ts = stamp ? stamp[1] : null;
 
 	return {
 		description: fw.DISTRIB_DESCRIPTION,
@@ -178,7 +177,7 @@ function release_image(rel) {
 		let parsed = null;
 
 		if (m)
-			parsed = parse_stamp(sprintf('%s-%s-%s %s:%s', m[1], m[2], m[3], m[4], m[5]));
+			parsed = parse_stamp(m[1]);
 		else {
 			let r = match(a.name, /-(r[0-9]+(\+[0-9]+)?-[0-9a-f]+)\.bin$/);
 

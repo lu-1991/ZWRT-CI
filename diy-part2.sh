@@ -1,11 +1,12 @@
 #!/bin/bash
 # ================================================================
 # diy-part2.sh —— ZWRT 默认值定制
-#   1) 时区 CST-8 / Asia/Shanghai（含升级保留配置的 uci-defaults）
-#   2) 主机名 = 机型名
+#   1) 主机名 = 机型名
+#   2) 固件更新客户端（fwupdate）机型/分支标识
 #   3) LuCI 默认语言 zh_cn / 默认主题兜底（不覆盖用户已选主题）
-#   4) 固件版本只追加构建时间（不带作者）
+#   4) 固件版本只追加构建日期 YYYY-MM-DD（不带作者）
 #
+# 时区使用上游默认，本脚本不再覆盖。
 # 运行目录：上游源码根目录；时机：.config 已写入、make defconfig 之前。
 # ================================================================
 
@@ -20,16 +21,7 @@ echo "=========================================="
 
 CFG="package/base-files/files/bin/config_generate"
 
-# 1) 时区：改 config_generate，保证首次开机即生效
-if [ -f "$CFG" ]; then
-  sed -i "s/^[[:space:]]*set system\.@system\[-1\]\.timezone=.*/\t\tset system.@system[-1].timezone='CST-8'/" "$CFG"
-  sed -i "s/^[[:space:]]*set system\.@system\[-1\]\.zonename=.*/\t\tset system.@system[-1].zonename='Asia\/Shanghai'/" "$CFG"
-  echo "✅ config_generate 时区 -> CST-8 / Asia/Shanghai"
-else
-  echo "::warning::未找到 $CFG，跳过时区源码修改"
-fi
-
-# 2) 主机名：按 profile 生成
+# 1) 主机名：按 profile 生成
 case "${PROFILE:-}" in
   zte_zxslc-sr1010)      HOSTNAME_MODEL="SR1010" ;;
   zte_zxslc-sr1010-max)  HOSTNAME_MODEL="SR1010-MAX" ;;
@@ -60,17 +52,6 @@ fi
 
 mkdir -p files/etc/uci-defaults
 
-cat > files/etc/uci-defaults/99-zwrt-timezone-cn <<'EOF'
-#!/bin/sh
-uci -q batch <<'UCI'
-set system.@system[0].zonename='Asia/Shanghai'
-set system.@system[0].timezone='CST-8'
-commit system
-UCI
-exit 0
-EOF
-chmod +x files/etc/uci-defaults/99-zwrt-timezone-cn
-
 if [ -n "$HOSTNAME_MODEL" ]; then
   cat > files/etc/uci-defaults/96-zwrt-hostname <<EOF
 #!/bin/sh
@@ -86,7 +67,7 @@ EOF
   chmod +x files/etc/uci-defaults/96-zwrt-hostname
 fi
 
-# 2b) 固件更新客户端（fwupdate）用的机型/分支标识。
+# 2) 固件更新客户端（fwupdate）用的机型/分支标识。
 # 打进固件的 /etc/zwrt-profile 与 /etc/zwrt-ref，供魔改版 fwupdate.uc
 # 精确匹配 Release tag：zwrt-<profile>-<ref>。保留配置升级时会随 sysupgrade 更新。
 if [ "${ENABLE_FWUPDATE:-false}" = "true" ] && [ -n "${PROFILE:-}" ]; then
@@ -124,20 +105,14 @@ exit 0
 EOF
 chmod +x files/etc/uci-defaults/97-zwrt-luci-theme
 
-# 时区数据库
-if [ -f .config ]; then
-  pkg=zoneinfo-asia
-  sed -i "/^CONFIG_PACKAGE_${pkg}=/d; /^# CONFIG_PACKAGE_${pkg} is not set/d" .config
-  echo "CONFIG_PACKAGE_${pkg}=y" >> .config
-fi
-
-# 4) 固件版本信息：只追加构建时间
+# 4) 固件版本信息：只追加构建日期（YYYY-MM-DD）
 # WiFi 首次启用的补丁已删除：上游 next 的 mac80211.uc 已是 disabled='0'，
 # 无需再改；旧补丁匹配不到源码，属于死代码。
 # 构建时间戳在编译开始时统一确定一次，写入 .zwrt_build_ts 供 build.yml 的
-# 文件命名复用，保证"固件内描述时间"与"固件文件名时间"属于同一次构建，
-# fwupdate 才能用分钟精度正确比对（否则开始/结束相差几十分钟会误报更新）。
-NOW="$(TZ="${TZ:-Asia/Shanghai}" date '+%Y-%m-%d %H:%M:%S')"
+# 文件命名复用，保证"固件内描述日期"与"固件文件名日期"属于同一次构建。
+# 固件版本描述只保留到日（如 2026-12-30），文件名仍用 YYYY-MM-DD_HHMMSS，
+# fwupdate 按日期精度比对两者，避免同日重编误报更新。
+NOW="$(date '+%Y-%m-%d %H:%M:%S')"
 DATE_PART="${NOW%% *}"
 TIME_PART="${NOW#* }"
 ZWRTS="${DATE_PART}_${TIME_PART//:/}"
@@ -145,7 +120,7 @@ if [ -n "${GITHUB_WORKSPACE:-}" ]; then
   printf '%s\n' "$ZWRTS" > "$GITHUB_WORKSPACE/.zwrt_build_ts"
   echo "✅ 构建时间戳 -> $ZWRTS (供固件命名复用)"
 fi
-[ -z "$FW_BUILD_TIME" ] && FW_BUILD_TIME="${DATE_PART} ${TIME_PART%:??}"
+[ -z "$FW_BUILD_TIME" ] && FW_BUILD_TIME="${DATE_PART}"
 VER_CODE="$(sed -n 's/^CONFIG_VERSION_CODE="\(.*\)"$/\1/p' .config 2>/dev/null || true)"
 if [ -n "$VER_CODE" ]; then
   DESC_BODY='%D %V %C'
