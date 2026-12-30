@@ -151,6 +151,7 @@ on:
         options:
           - master
           - next
+          - nnp
       plugins:
         description: "可选插件（拉到 package/custom；需在 config 里 =y 才会编译）"
         required: false
