@@ -118,9 +118,9 @@ rollover（每族只留最新一代），也可手动选 `all` 清空缓存、`p
 
 ## DIY 定制
 
-- `diy-part1.sh`：`plugins=common` 拉 passwall / smartdns / mosdns / taskplan / nikki / fluent；`all` 拉全部插件；也可填空格分隔的包名。拉取到 `package/custom/`，源码树或 feeds 已有同名包会跳过，失败只告警不中断编译。
+- `diy-part1.sh`：默认无条件拉取 **XxStyle 主题 4 件套**（`luci-theme-xxstyle` / `luci-app-xxstyle` / `xxstyle-data` / `xxstyle-stun`，来自 `xxosdev/luci-theme-xxstyle`，`configs/common.config` 中默认 `=y`）；此外 `plugins=common` 拉 passwall / smartdns / mosdns / taskplan / nikki / fluent；`all` 拉全部插件；也可填空格分隔的包名。拉取到 `package/custom/`，源码树或 feeds 已有同名包会跳过，失败只告警不中断编译。
 - **拉了包不等于会编译**：还要在 `configs/common.config` 里取消对应 `CONFIG_PACKAGE_xxx=y` 的注释。
-- `diy-part2.sh`：默认时区 `CST-8 / Asia/Shanghai`（含保留配置升级的 uci-defaults）；主机名按机型生成；LuCI 默认语言 zh_cn、Design 主题兜底；固件版本只追加构建时间。WiFi 首次启用由上游 `mac80211.uc`（`disabled='0'`）负责，不再单独打补丁。
+- `diy-part2.sh`：默认时区 `CST-8 / Asia/Shanghai`（含保留配置升级的 uci-defaults）；主机名按机型生成；LuCI 默认语言 zh_cn、默认主题启用 XxStyle（主题包未编入时回退上游 Design，保留配置升级不覆盖用户选择）；固件版本只追加构建时间。WiFi 首次启用由上游 `mac80211.uc`（`disabled='0'`）负责，不再单独打补丁。
 - 需要额外开机文件可在本仓库创建 `files/`，`prepare-config.sh` 会复制到上游源码根目录。
 
 ## 产物与发布

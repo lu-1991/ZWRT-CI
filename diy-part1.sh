@@ -31,6 +31,35 @@ clone() {
   fi
 }
 
+# ---- 内置主题：XxStyle 4 件套（默认编译，不受 DIY_PLUGINS 控制）----
+# xxosdev/luci-theme-xxstyle：luci-theme-xxstyle / luci-app-xxstyle /
+# xxstyle-data / xxstyle-stun；放进 package/custom，由 configs/common.config 默认 =y。
+# 默认主题切换由 diy-part2.sh 的 97-zwrt-luci-theme 负责。
+XXSTYLE_PKGS="luci-theme-xxstyle luci-app-xxstyle xxstyle-data xxstyle-stun"
+need_xxstyle=0
+for p in $XXSTYLE_PKGS; do
+  [ -f "$PKG_DIR/$p/Makefile" ] || need_xxstyle=1
+done
+if [ "$need_xxstyle" -eq 1 ]; then
+  xxtmp="$(mktemp -d)/xxstyle"
+  if clone "https://github.com/xxosdev/luci-theme-xxstyle" "$xxtmp" "main" && [ -d "$xxtmp/packages" ]; then
+    mkdir -p "$PKG_DIR"
+    for p in $XXSTYLE_PKGS; do
+      if [ -f "$xxtmp/packages/$p/Makefile" ]; then
+        rm -rf "$PKG_DIR/$p"
+        cp -r "$xxtmp/packages/$p" "$PKG_DIR/$p"
+        echo "✅ $p -> $PKG_DIR/$p"
+      else
+        echo "::warning::XxStyle 缺少包 $p"
+      fi
+    done
+  else
+    echo "::warning::XxStyle 套件拉取失败，固件将不含 xxstyle 主题"
+  fi
+else
+  echo "XxStyle 4 件套已齐全，跳过拉取"
+fi
+
 if [ "$MODE" = "none" ] || [ -z "$MODE" ]; then
   echo "未启用可选插件"
   exit 0

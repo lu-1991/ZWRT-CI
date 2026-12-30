@@ -111,15 +111,13 @@ chmod +x files/etc/uci-defaults/98-zwrt-luci-lang-cn
 
 cat > files/etc/uci-defaults/97-zwrt-luci-theme <<'EOF'
 #!/bin/sh
-# 上游 ZWRT 默认 Design 主题；仅当主题完全未配置时兜底，不覆盖用户选择。
-uci -q get luci.themes.Design >/dev/null 2>&1 && exit 0
-base="$(uci -q get luci.main.mediaurlbase 2>/dev/null)"
-case "$base" in
-  ''|/luci-static/*) exit 0 ;;
-esac
+# 默认启用 XxStyle 主题；包未编入时保持上游 Design，安全回退。
+# uci-defaults 只在首次开机/恢复出厂时执行，保留配置升级不会重跑，
+# 因此不会覆盖用户手动选择的主题。
+[ -d /www/luci-static/xxstyle ] || exit 0
 uci -q batch <<'UCI'
-set luci.themes.Design=/luci-static/design
-set luci.main.mediaurlbase=/luci-static/design
+set luci.themes.XxStyle=/luci-static/xxstyle
+set luci.main.mediaurlbase=/luci-static/xxstyle
 commit luci
 UCI
 exit 0
